@@ -11,31 +11,31 @@
                 <table class="table">
                     <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Название</th>
-                        <th>Цена</th>
-                        <th>Статус</th>
+                        <th>ID товара</th>
+                        <th>Offer ID</th>
+                        <th>Архивирован</th>
+                        <th>Есть FBO стоки</th>
+                        <th>Есть FBS стоки</th>
+                        <th>Со скидкой</th>
                     </tr>
                     </thead>
                     <tbody>
                     @foreach($products as $product)
                         <tr>
-                            <td>{{ $product['product_id'] }}</td>
-                            <td>{{ $product['name'] }}</td>
-                            <td>{{ number_format($product['price'] ?? 0, 2) }} ₽</td>
-                            <td>{{ $product['status'] }}</td>
+                            <td>{{ $product['product_id'] ?? 'N/A' }}</td>
+                            <td>{{ $product['offer_id'] ?? 'N/A' }}</td>
+                            <td>{{ $product['archived'] ? 'Да' : 'Нет' }}</td>
+                            <td>{{ $product['has_fbo_stocks'] ? 'Да' : 'Нет' }}</td>
+                            <td>{{ $product['has_fbs_stocks'] ? 'Да' : 'Нет' }}</td>
+                            <td>{{ $product['is_discounted'] ? 'Да' : 'Нет' }}</td>
                         </tr>
                     @endforeach
                     </tbody>
                 </table>
 
                 <div class="pagination">
-                    @if($page > 1)
-                        <a href="?page={{ $page - 1 }}&limit={{ $limit }}" class="btn">← Назад</a>
-                    @endif
-
-                    @if(count($products) == $limit)
-                        <a href="?page={{ $page + 1 }}&limit={{ $limit }}" class="btn">Вперед →</a>
+                    @if(!empty($lastId))
+                        <a href="?last_id={{ $lastId }}&limit={{ $limit }}" class="btn">Вперед →</a>
                     @endif
                 </div>
             @else

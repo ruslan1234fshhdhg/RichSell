@@ -4,6 +4,26 @@
     <div class="dashboard">
         <h2>Дашборд Ozon Seller</h2>
 
+        {{--        Основные метрики. продажи, финансы, возвраты тп--}}
+        <div class="glass-card">
+            <h3>Основные метрики</h3>
+            <div class="stats-grid">
+                <div class="glass-card">
+                    <h3>Количество товаров</h3>
+                    <h4>5 шт</h4>
+                </div>
+                <div class="glass-card">
+                    <h3>Доходы</h3>
+                    <h4>300 000</h4>
+                </div>
+                <div class="glass-card">
+                    <h3></h3>
+                    <h4></h4>
+                </div>
+            </div>
+        </div>
+        {{--        Основные метрики. продажи, финансы, возвраты тп--}}
+
         <div class="stats-grid">
             <div class="glass-card">
                 <h3>Товары</h3>
