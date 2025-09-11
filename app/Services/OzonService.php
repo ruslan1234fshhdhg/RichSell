@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Сервис для работы с API Ozon
@@ -59,13 +60,16 @@ class OzonService
      */
     public function getProducts($lastId = '', $limit = 10)
     {
-        return $this->makeRequest('/v3/product/list', [
-            'filter' => [
-                'visibility' => 'ALL'
-            ],
+        $params = [
+            'filter' => ['visibility' => 'ALL'],
             'last_id' => $lastId,
             'limit' => $limit
-        ], 'post');
+        ];
+        $cacheKey = 'ozon_products_' . md5(serialize($params));
+
+        return Cache::remember($cacheKey, 900, function () use ($params) {
+            return $this->makeRequest('/v3/product/list', $params, 'post');
+        });
     }
 
     /**
@@ -76,9 +80,12 @@ class OzonService
      */
     public function getProductInfo($productId)
     {
-        return $this->makeRequest('/v2/product/info', [
-            'product_id' => $productId
-        ], 'post');
+        $params = ['product_id' => $productId];
+        $cacheKey = 'ozon_product_info_' . $productId;
+
+        return Cache::remember($cacheKey, 900, function () use ($params) {
+            return $this->makeRequest('/v2/product/info', $params, 'post');
+        });
     }
 
     /**
@@ -90,10 +97,15 @@ class OzonService
      */
     public function getReturns($page = 1, $limit = 10)
     {
-        return $this->makeRequest('/v1/returns', [
+        $params = [
             'page' => $page,
             'page_size' => $limit
-        ], 'post');
+        ];
+        $cacheKey = 'ozon_returns_' . md5(serialize($params));
+
+        return Cache::remember($cacheKey, 900, function () use ($params) {
+            return $this->makeRequest('/v1/returns', $params, 'post');
+        });
     }
 
     /**
@@ -115,7 +127,7 @@ class OzonService
             $dateTo = now()->toISOString();
         }
 
-        return $this->makeRequest('/v3/finance/transaction/list', [
+        $params = [
             'filter' => [
                 'date' => [
                     'from' => $dateFrom,
@@ -127,6 +139,11 @@ class OzonService
             ],
             'page' => $page,
             'page_size' => $limit
-        ], 'post');
+        ];
+        $cacheKey = 'ozon_finances_' . md5(serialize($params));
+
+        return Cache::remember($cacheKey, 900, function () use ($params) {
+            return $this->makeRequest('/v3/finance/transaction/list', $params, 'post');
+        });
     }
 }
