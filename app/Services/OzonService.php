@@ -5,12 +5,20 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Сервис для работы с API Ozon
+ * Предоставляет методы для взаимодействия с товарами, возвратами и финансовыми операциями
+ */
 class OzonService
 {
     protected $clientId;
     protected $apiKey;
     protected $baseUrl;
 
+    /**
+     * Конструктор сервиса
+     * Инициализирует учетные данные из конфигурации приложения
+     */
     public function __construct()
     {
         $this->clientId = config('ozon.client_id');
@@ -18,14 +26,22 @@ class OzonService
         $this->baseUrl = config('ozon.base_url');
     }
 
-    public function makeRequest($endpoint, $data = [])
+    /**
+     * Выполняет запрос к API Ozon
+     *
+     * @param string $endpoint API endpoint
+     * @param array $data Данные для запроса
+     * @param string $method HTTP метод (post/get)
+     * @return array|null Ответ API или null при ошибке
+     */
+    public function makeRequest($endpoint, $data = [], $method = 'post')
     {
         try {
             $response = Http::withHeaders([
                 'Client-Id' => $this->clientId,
                 'Api-Key' => $this->apiKey,
                 'Content-Type' => 'application/json',
-            ])->post($this->baseUrl . $endpoint, $data);
+            ])->{$method}($this->baseUrl . $endpoint, $data);
 
             return $response->json();
         } catch (\Exception $e) {
@@ -34,33 +50,83 @@ class OzonService
         }
     }
 
-    public function getProducts($page = 1, $limit = 10)
+    /**
+     * Получает список товаров
+     *
+     * @param string $lastId Идентификатор последнего товара для пагинации
+     * @param int $limit Количество товаров на странице
+     * @return array|null Список товаров или null при ошибке
+     */
+    public function getProducts($lastId = '', $limit = 10)
     {
         return $this->makeRequest('/v3/product/list', [
-            'page' => $page,
-            'page_size' => $limit
-        ]);
+            'filter' => [
+                'visibility' => 'ALL'
+            ],
+            'last_id' => $lastId,
+            'limit' => $limit
+        ], 'post');
     }
 
+    /**
+     * Получает информацию о конкретном товаре
+     *
+     * @param int $productId Идентификатор товара
+     * @return array|null Информация о товаре или null при ошибке
+     */
+    public function getProductInfo($productId)
+    {
+        return $this->makeRequest('/v2/product/info', [
+            'product_id' => $productId
+        ], 'post');
+    }
+
+    /**
+     * Получает список возвратов
+     *
+     * @param int $page Номер страницы
+     * @param int $limit Количество возвратов на странице
+     * @return array|null Список возвратов или null при ошибке
+     */
     public function getReturns($page = 1, $limit = 10)
     {
         return $this->makeRequest('/v1/returns', [
             'page' => $page,
             'page_size' => $limit
-        ]);
+        ], 'post');
     }
 
-    public function getFinances($page = 1, $limit = 10)
+    /**
+     * Получает финансовые операции
+     *
+     * @param int $page Номер страницы
+     * @param int $limit Количество операций на странице
+     * @param string|null $dateFrom Начальная дата периода (формат ISO)
+     * @param string|null $dateTo Конечная дата периода (формат ISO)
+     * @return array|null Список финансовых операций или null при ошибке
+     */
+    public function getFinances($page = 1, $limit = 100, $dateFrom = null, $dateTo = null)
     {
-        return $this->makeRequest('/v1/finance/transaction/list', [
-            'page' => $page,
-            'page_size' => $limit,
+        // Устанавливаем период по умолчанию - последние 30 дней
+        if (!$dateFrom) {
+            $dateFrom = now()->subDays(30)->toISOString();
+        }
+        if (!$dateTo) {
+            $dateTo = now()->toISOString();
+        }
+
+        return $this->makeRequest('/v3/finance/transaction/list', [
             'filter' => [
                 'date' => [
-                    'from' => now()->subDays(30)->toISOString(),
-                    'to' => now()->toISOString()
-                ]
-            ]
-        ]);
+                    'from' => $dateFrom,
+                    'to' => $dateTo
+                ],
+                'operation_type' => [],
+                'posting_number' => "",
+                'transaction_type' => "all"
+            ],
+            'page' => $page,
+            'page_size' => $limit
+        ], 'post');
     }
 }
