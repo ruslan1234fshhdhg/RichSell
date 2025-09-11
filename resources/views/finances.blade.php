@@ -3,7 +3,7 @@
 @section('content')
     <div class="finances">
         <h2>Финансовые операции</h2>
-
+{{----}}
         <div class="glass-card">
             <h3>Фильтр операций</h3>
             <form method="GET" action="{{ route('finances') }}" class="filter-form">
